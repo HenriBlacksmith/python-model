@@ -78,6 +78,7 @@ jobs:
             --format json \
             --secret perf-secret \
             --grant-type client_credentials \
+            --response-type code \
             --scope users:read \
             --scope users:write)
           echo "K6_CLIENT_ID=$(echo "$client" | jq -r '.client_id')" >> "$GITHUB_ENV"
