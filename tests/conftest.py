@@ -179,14 +179,18 @@ def make_token(rsa_private_key: rsa.RSAPrivateKey) -> TokenFactory:
 def audit_records(caplog: pytest.LogCaptureFixture) -> Iterator[AuditRecords]:
     """Return the audit log records matching an HTTP method and path.
 
-    The capture handler is attached directly to the audit logger because
-    propagation to the root logger is not guaranteed in this setup.
+    The capture handler is attached directly to the audit logger with
+    propagation temporarily disabled, otherwise each record would be
+    captured twice: once here, once through the root logger where pytest
+    also attaches its capture handler.
     """
     caplog.set_level(level=logging.INFO, logger=AUDIT_LOGGER_NAME)
     logger = logging.getLogger(AUDIT_LOGGER_NAME)
     # The OTLP auto-configuration may silence loggers globally: restore them.
     logging.disable(level=logging.NOTSET)
     logger.disabled = False
+    previous_propagate = logger.propagate
+    logger.propagate = False
     logger.addHandler(caplog.handler)
 
     def _find(method: str, path: str) -> list[logging.LogRecord]:
@@ -194,7 +198,7 @@ def audit_records(caplog: pytest.LogCaptureFixture) -> Iterator[AuditRecords]:
             record
             for record in caplog.records
             if record.name == AUDIT_LOGGER_NAME
-            and record.__dict__.get("http_request_method") == method
+            and record.__dict__.get("http_request_method") == method.upper()
             and record.__dict__.get("url_path") == path
         ]
 
@@ -202,6 +206,7 @@ def audit_records(caplog: pytest.LogCaptureFixture) -> Iterator[AuditRecords]:
         yield _find
     finally:
         logger.removeHandler(caplog.handler)
+        logger.propagate = previous_propagate
 
 
 @pytest.fixture
