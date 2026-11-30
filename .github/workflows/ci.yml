@@ -72,14 +72,16 @@ jobs:
         run: docker compose --file compose.yml up --detach --wait
 
       - name: Create Hydra performance client
-        run: >-
-          docker compose --file compose.yml exec -T hydra hydra create client
-          --endpoint http://127.0.0.1:4444/
-          --id perf-client
-          --secret perf-secret
-          --grant-type client_credentials
-          --scope users:read
-          --scope users:write
+        run: |
+          client=$(docker compose --file compose.yml exec -T hydra hydra create client \
+            --endpoint http://127.0.0.1:4444/ \
+            --format json \
+            --secret perf-secret \
+            --grant-type client_credentials \
+            --scope users:read \
+            --scope users:write)
+          echo "K6_CLIENT_ID=$(echo "$client" | jq -r '.client_id')" >> "$GITHUB_ENV"
+          echo "K6_CLIENT_SECRET=perf-secret" >> "$GITHUB_ENV"
 
       - name: Run migrations
         run: make run-migrations
@@ -105,16 +107,16 @@ jobs:
         env:
           BASE_URL: http://127.0.0.1:8000
           K6_ISSUER: http://127.0.0.1:4444/
-          K6_CLIENT_ID: perf-client
-          K6_CLIENT_SECRET: perf-secret
+          K6_CLIENT_ID: ${{ env.K6_CLIENT_ID }}
+          K6_CLIENT_SECRET: ${{ env.K6_CLIENT_SECRET }}
 
       - name: Run load test
         run: k6 run tests/performance/load.js
         env:
           BASE_URL: http://127.0.0.1:8000
           K6_ISSUER: http://127.0.0.1:4444/
-          K6_CLIENT_ID: perf-client
-          K6_CLIENT_SECRET: perf-secret
+          K6_CLIENT_ID: ${{ env.K6_CLIENT_ID }}
+          K6_CLIENT_SECRET: ${{ env.K6_CLIENT_SECRET }}
 
       - name: Upload API logs on failure
         if: failure()
