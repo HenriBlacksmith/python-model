@@ -73,13 +73,10 @@ jobs:
 
       - name: Create Hydra performance client
         run: |
-          client=$(docker compose --file compose.yml exec -T hydra hydra create client \
-            --endpoint http://127.0.0.1:4444/ \
-            --format json \
-            --secret perf-secret \
-            --grant-type client_credentials \
-            --scope users:read \
-            --scope users:write)
+          client=$(curl --silent --show-error --fail \
+            --request POST http://127.0.0.1:4445/admin/clients \
+            --header 'Content-Type: application/json' \
+            --data '{"grant_types":["client_credentials"],"response_types":[],"scope":"users:read users:write","secret":"perf-secret","token_endpoint_auth_method":"client_secret_post"}')
           echo "K6_CLIENT_ID=$(echo "$client" | jq -r '.client_id')" >> "$GITHUB_ENV"
           echo "K6_CLIENT_SECRET=perf-secret" >> "$GITHUB_ENV"
 
