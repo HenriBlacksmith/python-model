@@ -39,3 +39,18 @@ run-monitoring:
 bump-version:
 	@uv version --bump=patch
 	@uv version --short > VERSION
+
+K6_IMAGE := grafana/k6:1.4.0
+K6_ENV := -e BASE_URL -e K6_ISSUER -e K6_CLIENT_ID -e K6_CLIENT_SECRET
+
+perf-smoke:
+	@docker run --rm --network host \
+		-v $(PWD)/tests/performance:/scripts:ro \
+		$(K6_ENV) \
+		$(K6_IMAGE) run /scripts/smoke.js
+
+perf-load:
+	@docker run --rm --network host \
+		-v $(PWD)/tests/performance:/scripts:ro \
+		$(K6_ENV) \
+		$(K6_IMAGE) run /scripts/load.js

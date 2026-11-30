@@ -1,0 +1,36 @@
+# Tests de performance (k6)
+
+Deux scénarios k6, exécutés avec l'image Docker `grafana/k6` (aucune
+installation locale requise) :
+
+- `smoke.js` : 1 utilisateur virtuel pendant 30 s, vérifie que les
+  endpoints répondent dans des délais nominaux.
+- `load.js` : montée en charge jusqu'à 30 utilisateurs virtuels
+  (~4 minutes au total), seuils de latence p95 et de taux d'erreur.
+
+## Usage
+
+```bash
+make perf-smoke
+make perf-load
+```
+
+Variables optionnelles (valeurs par défaut locales) :
+
+- `BASE_URL` (défaut `http://127.0.0.1:8000`)
+- `K6_ISSUER` (défaut `http://127.0.0.1:4444`)
+- `K6_CLIENT_ID` / `K6_CLIENT_SECRET` : identifiants d'un client Hydra
+  en `client_credentials` (scopes `users:read`, `users:write`). Sans
+  identifiants, les scénarios tournent anonymement (réponses 401).
+
+## Seuils par défaut
+
+| Scénario | Métrique | Seuil |
+| --- | --- | --- |
+| smoke + load | `http_req_failed` | < 1% |
+| smoke + load | `checks` | > 99% |
+| health (p95) | `http_req_duration` | < 200 ms (smoke) / < 150 ms (load) |
+| users list (p95) | `http_req_duration` | < 400 ms |
+
+En CI, le job `performance` tourne la nuit (`schedule`) ou à la demande
+(`workflow_dispatch`) et est non bloquant (`continue-on-error`).

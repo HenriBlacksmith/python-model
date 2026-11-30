@@ -5,6 +5,9 @@ on:
   push:
     branches:
       - main
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
 
 jobs:
   lint:
@@ -45,3 +48,77 @@ jobs:
 
       - name: Run tests
         run: make test
+
+  performance:
+    name: Performance (k6)
+    runs-on: ubuntu-latest
+    # Non-blocking: nightly or on-demand only, failures are reported
+    # but do not gate merges.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    continue-on-error: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.15"
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Start PostgreSQL and Hydra
+        run: docker compose --file compose.yml up --detach --wait
+
+      - name: Create Hydra performance client
+        run: >-
+          docker compose --file compose.yml exec -T hydra hydra create client
+          --endpoint http://127.0.0.1:4444/
+          --id perf-client
+          --secret perf-secret
+          --grant-type client_credentials
+          --scope users:read
+          --scope users:write
+
+      - name: Run migrations
+        run: make run-migrations
+
+      - name: Start API
+        run: |
+          FASTAPI_OTEL_AUTO_CONFIGURE=false \
+            nohup $(uv run which fastapi) run \
+            --host 127.0.0.1 --port 8000 > api.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:8000/api/v1/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "API did not become healthy" && exit 1
+
+      - name: Install k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Run smoke test
+        run: k6 run tests/performance/smoke.js
+        env:
+          BASE_URL: http://127.0.0.1:8000
+          K6_ISSUER: http://127.0.0.1:4444/
+          K6_CLIENT_ID: perf-client
+          K6_CLIENT_SECRET: perf-secret
+
+      - name: Run load test
+        run: k6 run tests/performance/load.js
+        env:
+          BASE_URL: http://127.0.0.1:8000
+          K6_ISSUER: http://127.0.0.1:4444/
+          K6_CLIENT_ID: perf-client
+          K6_CLIENT_SECRET: perf-secret
+
+      - name: Upload API logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-logs
+          path: api.log
