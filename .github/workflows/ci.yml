@@ -73,15 +73,23 @@ jobs:
 
       - name: Create Hydra performance client
         run: |
-          client=$(docker compose --file compose.yml exec -T hydra hydra create client \
-            --endpoint http://127.0.0.1:4444/ \
-            --format json \
-            --secret perf-secret \
-            --grant-type client_credentials \
-            --scope users:read \
-            --scope users:write)
-          echo "K6_CLIENT_ID=$(echo "$client" | jq -r '.client_id')" >> "$GITHUB_ENV"
+          client=$(curl --show-error \
+            --request POST http://127.0.0.1:4445/admin/clients \
+            --header 'Content-Type: application/json' \
+            --data '{"grant_types":["client_credentials"],"response_types":[],"scope":"users:read users:write","client_secret":"perf-secret"}')
+          echo "Hydra response: $client"
+          client_id=$(echo "$client" | jq -er '.client_id') || {
+            echo "ERROR: no client_id in the Hydra response" && exit 1
+          }
+          echo "K6_CLIENT_ID=$client_id" >> "$GITHUB_ENV"
           echo "K6_CLIENT_SECRET=perf-secret" >> "$GITHUB_ENV"
+
+      - name: Verify the performance client can obtain a token
+        run: |
+          curl --show-error --fail \
+            --request POST http://127.0.0.1:4444/oauth2/token \
+            --user "$K6_CLIENT_ID:perf-secret" \
+            --data 'grant_type=client_credentials&scope=users:read'
 
       - name: Run migrations
         run: make run-migrations
