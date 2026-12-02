@@ -21,11 +21,14 @@ export function authenticate() {
     `${ISSUER}oauth2/token`,
     {
       grant_type: 'client_credentials',
-      client_id: clientId,
-      client_secret: clientSecret,
       scope: 'users:read users:write',
     },
-    { tags: { name: 'oauth2_token' } },
+    {
+      tags: { name: 'oauth2_token' },
+      // The Hydra client is configured with the default
+      // token_endpoint_auth_method=client_secret_basic.
+      auth: { user: clientId, pass: clientSecret },
+    },
   );
   if (response.status !== 200) {
     throw new Error(`Token request failed (${response.status}): ${response.body}`);
