@@ -33,6 +33,9 @@ services:
     environment:
       - DSN=postgres://postgres:postgres@postgres:5432/postgres?sslmode=disable&max_conns=20
       - SECRETS_SYSTEM=change-me-this-is-not-secure
+      # The API validates access tokens as JWTs (jwt.decode), so Hydra
+      # must issue JWT access tokens instead of opaque ones.
+      - STRATEGIES_ACCESS_TOKEN=jwt
       - URLS_SELF_ISSUER=http://127.0.0.1:4444/
       - URLS_LOGIN=http://127.0.0.1:3000/login
       - URLS_CONSENT=http://127.0.0.1:3000/consent
