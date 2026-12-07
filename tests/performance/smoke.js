@@ -42,7 +42,7 @@ export default function (data) {
   });
   if (!usersOk) {
     console.error(
-      `users_list failed: status=${users.status} body=${users.body}`.
+      `users_list failed: status=${users.status} body=${users.body}`
     );
   }
 
