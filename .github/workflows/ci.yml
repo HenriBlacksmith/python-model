@@ -90,6 +90,19 @@ jobs:
             --request POST http://127.0.0.1:4444/oauth2/token \
             --user "$K6_CLIENT_ID:perf-secret" \
             --data 'grant_type=client_credentials&scope=users:read'
+      - name: Inspect the performance token claims
+        run: |
+          token=$(curl --silent \
+            --request POST http://127.0.0.1:4444/oauth2/token \
+            --user "$K6_CLIENT_ID:perf-secret" \
+            --data 'grant_type=client_credentials&scope=users:read users:write' \
+            | jq -r '.access_token')
+          payload=$(echo "$token" | cut -d. -f2 | tr '_-' '/+')
+          case $(( ${#payload} % 4 )) in
+            2) payload="${payload}==" ;;
+            3) payload="${payload}=" ;;
+          esac
+          echo "$payload" | base64 -d | jq .
 
       - name: Run migrations
         run: make run-migrations

@@ -1,4 +1,7 @@
 import http from 'k6/http';
+
+// 401 is a valid outcome for anonymous runs; it must not count as a failed request.
+http.setResponseCallback(http.expectedStatuses(200, 401));
 import { check, sleep } from 'k6';
 import {
   BASE_URL,
@@ -31,13 +34,19 @@ export default function (data) {
   });
   check(health, { 'health status is 200': (r) => r.status === 200 });
 
-  const users = http.get(`${BASE_URL}/api/v1/users?page_size=10`, {
+  const users = http.get(`${BASE_URL}/api/v1/users?page=1&page_size=10`, {
     tags: { name: 'users_list' },
     ...authHeaders(data.token),
   });
-  check(users, {
-    'users status is 200 or 401': (r) => r.status === 200 || r.status === 401,
+  const usersOk = check(users, {
+    'users status is 200 with a token or 401 without': (r) =>
+      data.token ? r.status === 200 : r.status === 401,
   });
+  if (!usersOk) {
+    console.error(
+      `users_list failed: status=${users.status} body=${users.body}`
+    );
+  }
 
   sleep(1);
 }
