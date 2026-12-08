@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 Row = tuple[str, str, str, bool]
@@ -73,7 +74,7 @@ def main() -> None:
     report = build_report(args.baseline, args.current)
     if args.output is not None:
         args.output.write_text(report)
-    print(report, end="")
+    sys.stdout.write(report)
 
 
 if __name__ == "__main__":
