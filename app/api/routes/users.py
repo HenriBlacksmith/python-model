@@ -115,6 +115,7 @@ async def create_user(
 @router.get(
     "/users/{user_id}",
     dependencies=[Security(get_current_user, scopes=["users:read"])],
+    response_model=None,
     responses={
         304: _NOT_MODIFIED_RESPONSE,
         401: _UNAUTHORIZED_RESPONSE,
@@ -153,6 +154,7 @@ async def get_user(
 @router.get(
     "/users",
     dependencies=[Security(get_current_user, scopes=["users:read"])],
+    response_model=None,
     responses={
         304: _NOT_MODIFIED_RESPONSE,
         401: _UNAUTHORIZED_RESPONSE,
