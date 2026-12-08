@@ -21,7 +21,7 @@ ROWS: list[Row] = [
 def _value(summary: dict, metric: str, stat: str) -> float | None:
     try:
         return float(summary["metrics"][metric]["values"][stat])
-    except (KeyError, TypeError, ValueError):
+    except KeyError, TypeError, ValueError:
         return None
 
 
