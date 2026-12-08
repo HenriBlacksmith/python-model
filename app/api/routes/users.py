@@ -1,9 +1,18 @@
 from typing import Annotated
 lazy from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, Response, Security, status
+from fastapi import (
+    APIRouter,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    Security,
+    status,
+)
 
 from app.api import Tags
+from app.api.etags import compute_etag, if_none_match_matches
 from app.api.models.errors import (
     APIErrorResponse,
     APIUnhandledErrorResponse,
@@ -27,6 +36,10 @@ _VALIDATION_ERROR_RESPONSE = {
         },
     },
     "description": "The request was invalid.",
+}
+
+_NOT_MODIFIED_RESPONSE = {
+    "description": "The resource has not been modified since the last request.",
 }
 
 _NOT_FOUND_RESPONSE = {
@@ -102,7 +115,9 @@ async def create_user(
 @router.get(
     "/users/{user_id}",
     dependencies=[Security(get_current_user, scopes=["users:read"])],
+    response_model=None,
     responses={
+        304: _NOT_MODIFIED_RESPONSE,
         401: _UNAUTHORIZED_RESPONSE,
         403: _FORBIDDEN_RESPONSE,
         404: _NOT_FOUND_RESPONSE,
@@ -111,41 +126,71 @@ async def create_user(
     },
 )
 async def get_user(
-    users_controller: UsersControllerDepends, user_id: UUID
-) -> UserResponse:
+    request: Request,
+    users_controller: UsersControllerDepends,
+    user_id: UUID,
+    response: Response,
+) -> UserResponse | Response:
     """
     Get a user by ID.
+
+    Supports conditional requests: a request with an If-None-Match header
+    matching the current ETag returns an empty 304 response.
     """
     try:
         user = await users_controller.get_user(user_id)
-        return UserResponse.from_core_model(user)
     except UserNotFoundError as err:
         raise HTTPException(status_code=404, detail=err.message) from err
+    user_response = UserResponse.from_core_model(user)
+    etag = compute_etag(user_response.model_dump_json())
+    response.headers["ETag"] = etag
+    if if_none_match_matches(request.headers.get("if-none-match"), etag):
+        return Response(
+            status_code=status.HTTP_304_NOT_MODIFIED, headers={"ETag": etag}
+        )
+    return user_response
 
 
 @router.get(
     "/users",
     dependencies=[Security(get_current_user, scopes=["users:read"])],
+    response_model=None,
     responses={
+        304: _NOT_MODIFIED_RESPONSE,
         401: _UNAUTHORIZED_RESPONSE,
         403: _FORBIDDEN_RESPONSE,
         500: _UNHANDLED_ERROR_RESPONSE,
     },
 )
 async def list_users(
+    request: Request,
     users_controller: UsersControllerDepends,
     pagination_query: Annotated[PaginationQueryParameters, Query()],
-) -> PaginatedResponse[UserResponse]:
+    response: Response,
+) -> PaginatedResponse[UserResponse] | Response:
+    """
+    List users with pagination.
+
+    Supports conditional requests: a request with an If-None-Match header
+    matching the current ETag returns an empty 304 response.
+    """
     users, total = await users_controller.list_users(
         pagination_query.page, pagination_query.page_size
     )
-    return PaginatedResponse.build(
+    page = PaginatedResponse.build(
         path="api/v1/users",
         page_size=pagination_query.page_size,
         page=pagination_query.page,
         total=total,
         data=[UserResponse.from_core_model(user) for user in users],
     )
+    etag = compute_etag(page.model_dump_json())
+    response.headers["ETag"] = etag
+    if if_none_match_matches(request.headers.get("if-none-match"), etag):
+        return Response(
+            status_code=status.HTTP_304_NOT_MODIFIED, headers={"ETag": etag}
+        )
+    return page
 
 
 @router.put(
