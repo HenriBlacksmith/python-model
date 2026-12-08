@@ -34,3 +34,21 @@ Variables optionnelles (valeurs par défaut locales) :
 
 En CI, le job `performance` tourne la nuit (`schedule`) ou à la demande
 (`workflow_dispatch`) et est non bloquant (`continue-on-error`).
+
+## Comparaison entre runs
+
+En CI, le job `performance` :
+
+- tourne sur les PRs (smoke uniquement) **et** sur `main` (smoke + load),
+- compare les métriques du run à la baseline du dernier run `main`
+  (persistée via le cache Actions : `k6-baseline-*`),
+- publie un tableau de delta (requêtes, taux d'échec, checks, latences
+  p95) en commentaire de la PR et dans le résumé du run.
+
+Localement, la comparaison se fait à la main :
+
+```bash
+k6 run --summary-export baseline.json tests/performance/smoke.js
+k6 run --summary-export current.json tests/performance/smoke.js
+uv run python tests/performance/compare.py baseline.json current.json
+```
