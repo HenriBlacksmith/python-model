@@ -82,6 +82,8 @@ async def test_list_users_etag_changes_when_data_changes(
 
     await create_test_users(["etagcarol"])
 
-    refreshed = await test_client.get(url, headers={**auth_headers, "if-none-match": etag})
+    refreshed = await test_client.get(
+        url, headers={**auth_headers, "if-none-match": etag}
+    )
     assert refreshed.status_code == 200
     assert refreshed.headers["etag"] != etag
