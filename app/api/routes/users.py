@@ -12,6 +12,7 @@ from fastapi import (
 )
 
 from app.api import Tags
+from app.api.etags import compute_etag, if_none_match_matches
 from app.api.models.errors import (
     APIErrorResponse,
     APIUnhandledErrorResponse,
@@ -21,7 +22,6 @@ from app.api.models.pagination import (
     PaginatedResponse,
     PaginationQueryParameters,
 )
-from app.api.etags import compute_etag, if_none_match_matches
 from app.api.models.users import UserRequest, UserResponse
 from app.core.errors import UsernameAlreadyInUseError, UserNotFoundError
 lazy from app.api.dependencies.auth import get_current_user
