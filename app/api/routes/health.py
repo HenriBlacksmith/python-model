@@ -1,6 +1,8 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request, Response, status
+from fastapi import APIRouter, Query, Response, status
+
+from app.api.dependencies.database import DatabaseStateDepends
 
 from app.api import API_VERSION, Tags
 from app.api.models.health import (
@@ -21,8 +23,8 @@ router = APIRouter(tags=[Tags.Health])
     response_model_exclude_none=True,
 )
 async def health_check(
-    request: Request,
     response: Response,
+    database_state: DatabaseStateDepends,
     check_type: Annotated[CheckType, Query()] = CheckType.LIVENESS,
 ) -> HealthCheckResponse:
     """
@@ -36,7 +38,6 @@ async def health_check(
             notes=None,
             checks=None,
         )
-    database_state = request.state.database
     datastore_health_status = (
         HealthStatus.PASS if database_state["healthy"] else HealthStatus.FAIL
     )
