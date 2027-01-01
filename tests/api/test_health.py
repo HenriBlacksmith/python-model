@@ -14,7 +14,10 @@ lazy from tests.conftest import AuditRecords
 async def test_client_with_failing_database(
     mocker: MockerFixture,
 ) -> AsyncGenerator[AsyncClient]:
-    mocker.patch("app.main.AsyncSession.execute", side_effect=SQLAlchemyError)
+    mocker.patch(
+        "sqlalchemy.ext.asyncio.AsyncSession.execute",
+        side_effect=SQLAlchemyError,
+    )
 
     async with (
         LifespanManager(app) as manager,
