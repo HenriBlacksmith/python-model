@@ -36,6 +36,7 @@ class TokenFactory(Protocol):
         scopes: list[str] | None = None,
         expires_at: datetime | None = None,
         audience: str | None = None,
+        include_expiration: bool = True,
     ) -> str: ...
 
 
@@ -158,6 +159,7 @@ def make_token(rsa_private_key: rsa.RSAPrivateKey) -> TokenFactory:
         scopes: list[str] | None = None,
         expires_at: datetime | None = None,
         audience: str | None = None,
+        include_expiration: bool = True,
     ) -> str:
         now = datetime.now(tz=UTC)
         claims: dict[str, Any] = {
@@ -166,10 +168,11 @@ def make_token(rsa_private_key: rsa.RSAPrivateKey) -> TokenFactory:
             "iss": str(settings.auth.issuer),
             "aud": audience if audience is not None else settings.auth.audience,
             "iat": now,
-            "exp": (
-                expires_at if expires_at is not None else now + timedelta(minutes=5)
-            ),
         }
+        if include_expiration:
+            claims["exp"] = (
+                expires_at if expires_at is not None else now + timedelta(minutes=5)
+            )
         return jwt.encode(claims, rsa_private_key, algorithm="RS256")
 
     return _make_token

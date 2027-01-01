@@ -23,12 +23,15 @@ at <http://127.0.0.1:8000/docs>.
 
 Protected endpoints validate JWT access tokens issued by the local
 [Ory Hydra](https://www.ory.com/docs/hydra) instance (<http://127.0.0.1:4444>),
-using its JWKS endpoint. Required scopes:
+using its JWKS endpoint. Access tokens must include a valid expiration (`exp`)
+claim. Required scopes:
 
 - `users:read` for the `GET /api/v1/users` endpoints
 - `users:write` for the `POST`, `PUT` and `DELETE /api/v1/users` endpoints
 
-The `/api/v1/health` and `/api/v1/user-events` endpoints are public.
+The `/api/v1/health` endpoint is public. `/api/v1/user-events` requires the
+`users:read` scope and closes the stream when the access token expires; clients
+must reconnect with a renewed token to continue receiving events.
 
 The scope claim name read from access tokens is configurable with
 `auth.scope_claim` in `config.yaml` (default `scp`, as used by Hydra).
@@ -51,7 +54,6 @@ The scope claim name read from access tokens is configurable with
 - Enforce hexagonal architecture with strict import patterns using Ruff ICN rules
 - Inject the authenticated user claims (CurrentUser) into the controllers
 - Bootstrap an Ory Hydra OAuth client in the compose setup
-- Authenticate the SSE `/api/v1/user-events` endpoint
 - Study JWKS rotation and key cache refresh
 - Add optional integration tests against a real Hydra instance
 - Add a coverage gate to the test job
