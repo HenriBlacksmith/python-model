@@ -32,8 +32,9 @@ Variables optionnelles (valeurs par défaut locales) :
 | health (p95) | `http_req_duration` | < 200 ms (smoke) / < 150 ms (load) |
 | users list (p95) | `http_req_duration` | < 400 ms |
 
-En CI, le job `performance` tourne la nuit (`schedule`) ou à la demande
-(`workflow_dispatch`) et est non bloquant (`continue-on-error`).
+En CI, le job `performance` tourne sur les PRs (smoke uniquement), sur
+`main` (smoke + load), la nuit (`schedule`) et à la demande
+(`workflow_dispatch`). Il est non bloquant (`continue-on-error`).
 
 ## Comparaison entre runs
 

@@ -6,7 +6,7 @@ Model project for Python
 
 ### Prerequisites
 
-- Python 3.15+ managed with [uv](https://docs.astral.sh/uv/)
+- Python 3.15.2+ managed with [uv](https://docs.astral.sh/uv/)
 - Docker
 
 ### Run the API
@@ -25,10 +25,10 @@ Protected endpoints validate JWT access tokens issued by the local
 [Ory Hydra](https://www.ory.com/docs/hydra) instance (<http://127.0.0.1:4444>),
 using its JWKS endpoint. Required scopes:
 
-- `users:read` for the `GET /users` endpoints
-- `users:write` for the `POST`, `PUT` and `DELETE /users` endpoints
+- `users:read` for the `GET /api/v1/users` endpoints
+- `users:write` for the `POST`, `PUT` and `DELETE /api/v1/users` endpoints
 
-The `/health` and `/user_events` endpoints are public.
+The `/api/v1/health` and `/api/v1/user-events` endpoints are public.
 
 The scope claim name read from access tokens is configurable with
 `auth.scope_claim` in `config.yaml` (default `scp`, as used by Hydra).
@@ -41,21 +41,17 @@ The scope claim name read from access tokens is configurable with
 
 ## TODO
 
-- Change database session to use: 
-https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/#using-context-managers-in-dependencies-with-yield
 - Add adapter-level exceptions mapped to problem+json responses
 - Run the test database as a pytest fixture in docker
-- Study logging patterns, propagate the correlation id and the token subject
+- Log the authenticated token subject in audit records
 - Add sorting and filtering to GET /users endpoint
-- Investigate correlation id patterns
 - Add documentation for the code with mkdocstrings
-- Study performance benchmark patterns
 - Study adding an adapter for an HTTP API
 - Add request validation tests with hypothesis
 - Enforce hexagonal architecture with strict import patterns using Ruff ICN rules
 - Inject the authenticated user claims (CurrentUser) into the controllers
 - Bootstrap an Ory Hydra OAuth client in the compose setup
-- Authenticate the SSE /user_events endpoint
+- Authenticate the SSE `/api/v1/user-events` endpoint
 - Study JWKS rotation and key cache refresh
 - Add optional integration tests against a real Hydra instance
 - Add a coverage gate to the test job
@@ -85,3 +81,6 @@ https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/#usin
 - Factorize OpenAPI error responses into reusable constants
 - Forward WWW-Authenticate headers in problem+json responses
 - Add Ory Hydra to the compose setup (hydra and hydra-migrate services)
+- Manage the database engine, session factory, and health monitor with FastAPI lifespan dependencies
+- Add k6 smoke/load performance tests and baseline comparisons in CI
+- Include correlation IDs in audit logs
