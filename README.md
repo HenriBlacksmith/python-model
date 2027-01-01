@@ -28,7 +28,9 @@ using its JWKS endpoint. Required scopes:
 - `users:read` for the `GET /api/v1/users` endpoints
 - `users:write` for the `POST`, `PUT` and `DELETE /api/v1/users` endpoints
 
-The `/api/v1/health` and `/api/v1/user-events` endpoints are public.
+The `/api/v1/health` endpoint is public. `/api/v1/user-events` requires the
+`users:read` scope and closes the stream when the access token expires; clients
+must reconnect with a renewed token to continue receiving events.
 
 The scope claim name read from access tokens is configurable with
 `auth.scope_claim` in `config.yaml` (default `scp`, as used by Hydra).
@@ -51,7 +53,6 @@ The scope claim name read from access tokens is configurable with
 - Enforce hexagonal architecture with strict import patterns using Ruff ICN rules
 - Inject the authenticated user claims (CurrentUser) into the controllers
 - Bootstrap an Ory Hydra OAuth client in the compose setup
-- Authenticate the SSE `/api/v1/user-events` endpoint
 - Study JWKS rotation and key cache refresh
 - Add optional integration tests against a real Hydra instance
 - Add a coverage gate to the test job
