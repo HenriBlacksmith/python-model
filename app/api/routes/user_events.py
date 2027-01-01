@@ -28,7 +28,7 @@ def _get_token_expiration(
         dict[str, Any], Security(get_current_user, scopes=["users:read"])
     ],
 ) -> float:
-    token_expiration = current_user.get("exp")
+    token_expiration = current_user["exp"]
     if isinstance(token_expiration, bool) or not isinstance(
         token_expiration, int | float
     ):

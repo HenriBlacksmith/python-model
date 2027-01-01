@@ -23,7 +23,8 @@ at <http://127.0.0.1:8000/docs>.
 
 Protected endpoints validate JWT access tokens issued by the local
 [Ory Hydra](https://www.ory.com/docs/hydra) instance (<http://127.0.0.1:4444>),
-using its JWKS endpoint. Required scopes:
+using its JWKS endpoint. Access tokens must include a valid expiration (`exp`)
+claim. Required scopes:
 
 - `users:read` for the `GET /api/v1/users` endpoints
 - `users:write` for the `POST`, `PUT` and `DELETE /api/v1/users` endpoints
