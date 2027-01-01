@@ -1,6 +1,5 @@
 from types import MethodType
 from typing import Any
-lazy from collections.abc import AsyncGenerator
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError

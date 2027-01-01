@@ -2,9 +2,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
 
-from app.api.dependencies.database import DatabaseStateDepends
-
 from app.api import API_VERSION, Tags
+from app.api.dependencies.database import DatabaseStateDepends
 from app.api.models.health import (
     Check,
     CheckType,

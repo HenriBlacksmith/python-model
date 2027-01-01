@@ -1,5 +1,5 @@
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from typing import Annotated, TypedDict
 lazy from collections.abc import AsyncGenerator
 
@@ -32,8 +32,10 @@ async def engine_lifespan() -> AsyncGenerator[AsyncEngine]:
         pool_recycle=settings.database.pool_recycle,
         pool_size=settings.database.pool_size,
     )
-    yield engine
-    await engine.dispose()
+    try:
+        yield engine
+    finally:
+        await engine.dispose()
 
 
 @asynccontextmanager
@@ -86,8 +88,12 @@ async def database_state_lifespan(
             database=database,
         )
     )
-    yield database
-    database_check_task.cancel()
+    try:
+        yield database
+    finally:
+        database_check_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await database_check_task
 
 
 async def _get_session(
