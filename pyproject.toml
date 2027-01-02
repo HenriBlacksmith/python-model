@@ -84,6 +84,9 @@ entrypoint = "app.main:app"
 addopts = [
   "--cov=app",
 ]
+markers = [
+  "hydra_integration: integration test against the Hydra instance in Compose",
+]
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 asyncio_mode = "auto"

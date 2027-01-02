@@ -60,7 +60,6 @@ return an empty page with the actual last-page link and no next-page link.
 - Inject the authenticated user claims (CurrentUser) into the controllers
 - Bootstrap an Ory Hydra OAuth client in the compose setup
 - Study JWKS rotation and key cache refresh
-- Add optional integration tests against a real Hydra instance
 - Add a coverage gate to the test job
 - Add pre-commit hooks (ruff, ty)
 - Add dependency updates (Dependabot or Renovate)
@@ -89,6 +88,7 @@ return an empty page with the actual last-page link and no next-page link.
 - Add Ory Hydra to the compose setup (hydra and hydra-migrate services)
 - Manage the database engine, session factory, and health monitor with FastAPI lifespan dependencies
 - Add k6 smoke/load performance tests and baseline comparisons in CI
+- Exercise real Hydra token issuance, JWKS verification and scope enforcement in CI
 - Include correlation IDs in audit logs
 - Include the verified JWT subject in audit logs
 - Filter users by username and sort user lists by username or creation date
