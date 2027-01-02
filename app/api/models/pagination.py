@@ -60,8 +60,8 @@ class PaginationLinks(APIModel):
             self=page_url(page),
             first=page_url(1),
             last=page_url(last_page),
-            prev=None if page == 1 else page_url(page - 1),
-            next=None if page == last_page else page_url(page + 1),
+            prev=None if page == 1 else page_url(min(page - 1, last_page)),
+            next=None if page >= last_page else page_url(page + 1),
         )
 
 

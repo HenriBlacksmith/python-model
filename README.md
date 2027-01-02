@@ -40,7 +40,8 @@ The `GET /api/v1/users` endpoint supports case-insensitive username substring
 filtering with `username`, and sorting with `sort_by=username|created_at` and
 `sort_order=asc|desc` (default: username ascending). Pagination links preserve
 the active filter and sorting options. It uses the configured default page size
-and rejects requested page sizes above 50.
+and rejects requested page sizes above 50. Requests for pages beyond the last
+return an empty page with the actual last-page link and no next-page link.
 
 ## Development
 
