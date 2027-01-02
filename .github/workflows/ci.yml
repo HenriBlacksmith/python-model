@@ -64,6 +64,39 @@ jobs:
       - name: Run tests
         run: make test
 
+  hydra-integration:
+    name: Hydra integration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.15"
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Start PostgreSQL and Hydra
+        run: docker compose --file compose.yml up --detach --wait
+
+      - name: Create Hydra integration client
+        run: |
+          client=$(curl --show-error --fail \
+            --request POST http://127.0.0.1:4445/admin/clients \
+            --header 'Content-Type: application/json' \
+            --data '{"grant_types":["client_credentials"],"response_types":[],"scope":"users:read users:write","audience":["model-api"],"client_secret":"integration-secret"}')
+          client_id=$(echo "$client" | jq -er '.client_id') || {
+            echo "ERROR: no client_id in the Hydra response" && exit 1
+          }
+          echo "HYDRA_CLIENT_ID=$client_id" >> "$GITHUB_ENV"
+          echo "HYDRA_CLIENT_SECRET=integration-secret" >> "$GITHUB_ENV"
+
+      - name: Run Hydra integration tests
+        run: uv run pytest tests/integration -vv
+
   performance:
     name: Performance (k6)
     runs-on: ubuntu-latest

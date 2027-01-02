@@ -145,7 +145,13 @@ def rsa_private_key() -> rsa.RSAPrivateKey:
 
 
 @pytest.fixture(autouse=True)
-def mock_jwks_client(rsa_private_key: rsa.RSAPrivateKey, mocker: MockerFixture) -> None:
+def mock_jwks_client(
+    rsa_private_key: rsa.RSAPrivateKey,
+    mocker: MockerFixture,
+    request: pytest.FixtureRequest,
+) -> None:
+    if request.node.get_closest_marker("hydra_integration") is not None:
+        return
     signing_key = SimpleNamespace(key=rsa_private_key.public_key())
     mocker.patch.object(
         jwks_client,
