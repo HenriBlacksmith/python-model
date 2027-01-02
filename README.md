@@ -36,6 +36,9 @@ must reconnect with a renewed token to continue receiving events.
 The scope claim name read from access tokens is configurable with
 `auth.scope_claim` in `config.yaml` (default `scp`, as used by Hydra).
 
+The `GET /api/v1/users` endpoint uses the configured default page size and
+rejects requested page sizes above 50.
+
 ## Development
 
 - `make lint`: ruff format/check and ty

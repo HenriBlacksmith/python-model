@@ -44,6 +44,31 @@ async def test_successful_user_list_no_user(
 
 
 @pytest.mark.parametrize(
+    ("page_size", "expected_status"),
+    [
+        (50, 200),
+        (51, 400),
+    ],
+)
+async def test_user_list_page_size_limit(
+    test_client: AsyncClient,
+    auth_headers: dict[str, str],
+    page_size: int,
+    expected_status: int,
+) -> None:
+    response = await test_client.get(
+        f"/api/v1/users?page=1&page_size={page_size}",
+        headers=auth_headers,
+    )
+
+    assert response.status_code == expected_status
+    if expected_status == 200:
+        assert response.json()["pageSize"] == 50
+    else:
+        assert response.json()["errors"][0]["pointer"] == "#/page_size"
+
+
+@pytest.mark.parametrize(
     "query",
     [
         "page=1&page_size=10",

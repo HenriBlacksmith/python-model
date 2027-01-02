@@ -1,6 +1,6 @@
 from typing import Annotated, Self
 
-from annotated_types import Ge, Gt
+from annotated_types import Ge, Gt, Le
 from pydantic import BaseModel
 lazy from pydantic import HttpUrl
 
@@ -9,7 +9,7 @@ from app.api.models import APIModel
 
 
 class PaginationQueryParameters(BaseModel):
-    page_size: Annotated[int, Gt(gt=0)] = settings.api.default_page_size
+    page_size: Annotated[int, Gt(gt=0), Le(le=50)] = settings.api.default_page_size
     page: Annotated[int, Gt(gt=0)]
 
 
