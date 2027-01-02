@@ -1,8 +1,11 @@
+from datetime import datetime
 from unittest.mock import ANY
 lazy from collections.abc import Callable, Coroutine
 
 import pytest
+from sqlalchemy import text
 lazy from httpx2 import AsyncClient
+lazy from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 lazy from app.adapters.database.models import User
 lazy from tests.conftest import AuditRecords
@@ -77,6 +80,67 @@ async def test_user_list_page_size_limit(
                 },
             ],
         }
+
+
+async def test_user_list_filters_username_case_insensitively(
+    test_client: AsyncClient,
+    auth_headers: dict[str, str],
+    create_test_users: Callable[[list[str]], Coroutine[None, None, list[User]]],
+) -> None:
+    await create_test_users(["amy", "bob", "bobby", "carl"])
+
+    response = await test_client.get(
+        "/api/v1/users?page=1&page_size=10&username=BO",
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["total"] == 2
+    assert [user["username"] for user in result["data"]] == ["bob", "bobby"]
+    assert result["links"] == {
+        "self": "http://blacksmith.local/api/v1/users?page=1&page_size=10&username=BO",
+        "first": "http://blacksmith.local/api/v1/users?page=1&page_size=10&username=BO",
+        "last": "http://blacksmith.local/api/v1/users?page=1&page_size=10&username=BO",
+        "prev": None,
+        "next": None,
+    }
+
+
+async def test_user_list_sorts_by_creation_date_and_preserves_links(
+    test_client: AsyncClient,
+    auth_headers: dict[str, str],
+    create_test_users: Callable[[list[str]], Coroutine[None, None, list[User]]],
+    database_session: async_sessionmaker[AsyncSession],
+) -> None:
+    usernames = ["amy", "bob", "carl"]
+    await create_test_users(usernames)
+    created_at = {
+        "amy": datetime.fromisoformat("2020-01-01"),
+        "bob": datetime.fromisoformat("2021-01-01"),
+        "carl": datetime.fromisoformat("2022-01-01"),
+    }
+    async with database_session() as session:
+        for username, timestamp in created_at.items():
+            await session.execute(
+                text("UPDATE users SET created_at = :created_at WHERE name = :name"),
+                {"created_at": timestamp, "name": username},
+            )
+        await session.commit()
+
+    response = await test_client.get(
+        "/api/v1/users?page=1&page_size=2&sort_by=created_at&sort_order=desc",
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["total"] == 3
+    assert [user["username"] for user in result["data"]] == ["carl", "bob"]
+    assert result["links"]["next"] == (
+        "http://blacksmith.local/api/v1/users?page=2&page_size=2"
+        "&sort_by=created_at&sort_order=desc"
+    )
 
 
 @pytest.mark.parametrize(

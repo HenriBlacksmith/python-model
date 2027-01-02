@@ -36,8 +36,11 @@ must reconnect with a renewed token to continue receiving events.
 The scope claim name read from access tokens is configurable with
 `auth.scope_claim` in `config.yaml` (default `scp`, as used by Hydra).
 
-The `GET /api/v1/users` endpoint uses the configured default page size and
-rejects requested page sizes above 50.
+The `GET /api/v1/users` endpoint supports case-insensitive username substring
+filtering with `username`, and sorting with `sort_by=username|created_at` and
+`sort_order=asc|desc` (default: username ascending). Pagination links preserve
+the active filter and sorting options. It uses the configured default page size
+and rejects requested page sizes above 50.
 
 ## Development
 
@@ -49,7 +52,6 @@ rejects requested page sizes above 50.
 
 - Add adapter-level exceptions mapped to problem+json responses
 - Run the test database as a pytest fixture in docker
-- Add sorting and filtering to GET /users endpoint
 - Add documentation for the code with mkdocstrings
 - Study adding an adapter for an HTTP API
 - Add request validation tests with hypothesis
@@ -89,3 +91,4 @@ rejects requested page sizes above 50.
 - Add k6 smoke/load performance tests and baseline comparisons in CI
 - Include correlation IDs in audit logs
 - Include the verified JWT subject in audit logs
+- Filter users by username and sort user lists by username or creation date

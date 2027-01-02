@@ -12,7 +12,13 @@ lazy from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.database.models import User
 from app.core.errors import UsernameAlreadyInUseError, UserNotFoundError
 from app.core.ports.datastore import DatastorePort
-lazy from app.core.models.users import EventType, UserEvent, UserRequest
+lazy from app.core.models.users import (
+    EventType,
+    UserEvent,
+    UserRequest,
+    UserSortField,
+    UserSortOrder,
+)
 lazy from app.core.models.users import User as CoreUser
 
 logger = logging.getLogger(__name__)
@@ -61,15 +67,34 @@ class DatastoreAdapter(DatastorePort):
         return user.to_core_model()
 
     async def list_users(
-        self, page_number: int, page_size: int
+        self,
+        page_number: int,
+        page_size: int,
+        username: str | None,
+        sort_by: UserSortField,
+        sort_order: UserSortOrder,
     ) -> tuple[list[CoreUser], int]:
         _limit = page_size
         _offset = (page_number - 1) * page_size
         _query = select(User)
+        if username is not None:
+            escaped_username = (
+                username.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+            )
+            _query = _query.where(User.name.ilike(f"%{escaped_username}%", escape="!"))
         _count_query = select(func.count()).select_from(_query.subquery())
         _total = await self._session.scalar(_count_query) or 0
+        sort_column = {
+            "username": User.name,
+            "created_at": User.created_at,
+        }[sort_by]
+        sort_expression = (
+            sort_column.asc() if sort_order == "asc" else sort_column.desc()
+        )
         _results = await self._session.scalars(
-            _query.order_by(User.name).limit(_limit).offset(offset=_offset),
+            _query.order_by(sort_expression, User.id.asc())
+            .limit(_limit)
+            .offset(offset=_offset),
         )
 
         return [r.to_core_model() for r in _results.all()], _total

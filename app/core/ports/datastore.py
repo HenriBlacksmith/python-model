@@ -2,7 +2,13 @@ from abc import ABC, abstractmethod
 lazy from collections.abc import AsyncGenerator
 lazy from uuid import UUID
 
-from app.core.models.users import User, UserEvent, UserRequest
+from app.core.models.users import (
+    User,
+    UserEvent,
+    UserRequest,
+    UserSortField,
+    UserSortOrder,
+)
 
 
 class DatastorePort(ABC):
@@ -14,7 +20,12 @@ class DatastorePort(ABC):
 
     @abstractmethod
     async def list_users(
-        self, page_number: int, page_size: int
+        self,
+        page_number: int,
+        page_size: int,
+        username: str | None,
+        sort_by: UserSortField,
+        sort_order: UserSortOrder,
     ) -> tuple[list[User], int]: ...
 
     @abstractmethod
