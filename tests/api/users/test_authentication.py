@@ -149,6 +149,40 @@ async def test_token_without_expiration_returns_401(
 @pytest.mark.parametrize(
     ("method", "url", "has_body", "required_scope"), PROTECTED_ROUTES
 )
+@pytest.mark.parametrize("subject", [None, ""])
+async def test_token_without_subject_returns_401(
+    test_client: AsyncClient,
+    make_token: TokenFactory,
+    method: str,
+    url: str,
+    has_body: bool,
+    required_scope: str,
+    subject: str | None,
+    audit_records: AuditRecords,
+) -> None:
+    token = make_token(scopes=[required_scope], subject=subject)
+    response = await getattr(test_client, method)(
+        url,
+        headers={"Authorization": f"Bearer {token}"},
+        **_request_kwargs(has_body),
+    )
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+    assert response.json() == {
+        "type": "about:blank",
+        "status": 401,
+        "title": "Invalid authentication token.",
+        "instance": url,
+    }
+    records = audit_records(method, url)
+    assert len(records) == 1
+    assert records[0].user_id is None  # ty: ignore[missing-attribute]
+
+
+@pytest.mark.parametrize(
+    ("method", "url", "has_body", "required_scope"), PROTECTED_ROUTES
+)
 async def test_insufficient_scopes_return_403(
     test_client: AsyncClient,
     make_token: TokenFactory,
@@ -202,7 +236,10 @@ async def test_wrong_audience_returns_401(
         "instance": url,
     }
     assert response.headers["content-type"] == "application/problem+json"
-    _assert_audited(audit_records, method, url, 401)
+    records = audit_records(method, url)
+    assert len(records) == 1
+    assert records[0].http_response_status_code == 401  # ty: ignore[missing-attribute]
+    assert records[0].user_id is None  # ty: ignore[missing-attribute]
 
 
 async def test_valid_token_grants_access(

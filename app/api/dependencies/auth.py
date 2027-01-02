@@ -1,7 +1,7 @@
 from typing import Annotated, Any
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 lazy from fastapi.security import OAuth2AuthorizationCodeBearer, SecurityScopes
 
 from app.adapters.configuration.settings import settings
@@ -26,6 +26,7 @@ def _get_token(token: Annotated[str | None, Depends(oauth2_scheme)]) -> str:
 
 
 def get_current_user(
+    request: Request,
     security_scopes: SecurityScopes,
     token: Annotated[str, Depends(_get_token)],
 ) -> dict[str, Any]:
@@ -37,7 +38,7 @@ def get_current_user(
             algorithms=["RS256"],
             issuer=str(settings.auth.issuer),
             audience=settings.auth.audience,
-            options={"require": ["exp"]},
+            options={"require": ["exp", "sub"]},
         )
     except (jwt.InvalidTokenError, jwt.PyJWKClientError) as err:
         raise HTTPException(
@@ -45,7 +46,15 @@ def get_current_user(
             detail="Invalid authentication token.",
             headers={"WWW-Authenticate": "Bearer"},
         ) from err
+    subject = claims["sub"]
+    if not isinstance(subject, str) or not subject:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     _check_scopes(claims, security_scopes)
+    request.state.user_id = subject
     return claims
 
 

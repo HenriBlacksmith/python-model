@@ -1,9 +1,7 @@
-import contextlib
 import logging
 import time
 from typing import Any
 
-import jwt
 from starlette.datastructures import Headers
 lazy from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -57,26 +55,6 @@ class HttpAuditLogMiddleware:
             return False
         return not any(path.startswith(excluded) for excluded in audit.exclude_paths)
 
-    @staticmethod
-    def _user_id(headers: Headers) -> str | None:
-        """Extract the JWT subject without verifying the signature.
-
-        The middleware runs before authentication, so the token can only be
-        decoded permissively; the verified subject is enforced later by the
-        auth dependency.
-        """
-        token: str = headers.get("authorization", "").removeprefix("Bearer ").strip()
-        if not token:
-            return None
-        with contextlib.suppress(jwt.PyJWTError):
-            claims = jwt.decode(
-                jwt=token,
-                options={"verify_signature": False},
-            )
-            subject: str | None = claims.get("sub")
-            return subject
-        return None
-
     def _log_audit(
         self,
         scope: Scope,
@@ -92,6 +70,10 @@ class HttpAuditLogMiddleware:
         client_ip: str | None = forwarded_for.split(",")[0].strip() or (
             client[0] if client else None
         )
+        request_state = scope.get("state")
+        user_id = (
+            request_state.get("user_id") if isinstance(request_state, dict) else None
+        )
         details: dict[str, Any] = {
             "http_request_method": scope["method"],
             "http_request_id": headers.get(CORRELATION_ID_HEADER),
@@ -99,7 +81,7 @@ class HttpAuditLogMiddleware:
             "url_path": scope["path"],
             "client_address": client_ip,
             "client_port": client[1] if client else None,
-            "user_id": self._user_id(headers=headers),
+            "user_id": user_id,
             "user_agent_original": headers.get("user-agent"),
             "duration_ms": duration_ms,
             "error_type": error_type,
