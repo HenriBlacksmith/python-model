@@ -59,17 +59,18 @@ async def test_user_list_page_beyond_last_returns_empty_page_with_valid_links(
     )
 
     assert response.status_code == 200
-    result = response.json()
-    assert result["pageSize"] == 2
-    assert result["page"] == 99
-    assert result["total"] == 3
-    assert result["data"] == []
-    assert result["links"] == {
-        "self": "http://blacksmith.local/api/v1/users?page=99&page_size=2",
-        "first": "http://blacksmith.local/api/v1/users?page=1&page_size=2",
-        "last": "http://blacksmith.local/api/v1/users?page=2&page_size=2",
-        "prev": "http://blacksmith.local/api/v1/users?page=2&page_size=2",
-        "next": None,
+    assert response.json() == {
+        "pageSize": 2,
+        "page": 99,
+        "total": 3,
+        "data": [],
+        "links": {
+            "self": "http://blacksmith.local/api/v1/users?page=99&page_size=2",
+            "first": "http://blacksmith.local/api/v1/users?page=1&page_size=2",
+            "last": "http://blacksmith.local/api/v1/users?page=2&page_size=2",
+            "prev": "http://blacksmith.local/api/v1/users?page=2&page_size=2",
+            "next": None,
+        },
     }
 
 
