@@ -55,6 +55,7 @@ class PaginationLinks(APIModel):
             return HttpUrl(
                 f"{settings.api.base_url}{path}?{urlencode(query_parameters)}"
             )
+
         return cls(
             self=page_url(page),
             first=page_url(1),
