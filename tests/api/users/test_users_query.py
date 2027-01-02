@@ -46,6 +46,33 @@ async def test_successful_user_list_no_user(
     assert records[0].http_response_status_code == 200  # ty: ignore[missing-attribute]
 
 
+async def test_user_list_page_beyond_last_returns_empty_page_with_valid_links(
+    test_client: AsyncClient,
+    auth_headers: dict[str, str],
+    create_test_users: Callable[[list[str]], Coroutine[None, None, list[User]]],
+) -> None:
+    await create_test_users(["amy", "bob", "carl"])
+
+    response = await test_client.get(
+        "/api/v1/users?page=99&page_size=2",
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["pageSize"] == 2
+    assert result["page"] == 99
+    assert result["total"] == 3
+    assert result["data"] == []
+    assert result["links"] == {
+        "self": "http://blacksmith.local/api/v1/users?page=99&page_size=2",
+        "first": "http://blacksmith.local/api/v1/users?page=1&page_size=2",
+        "last": "http://blacksmith.local/api/v1/users?page=2&page_size=2",
+        "prev": "http://blacksmith.local/api/v1/users?page=2&page_size=2",
+        "next": None,
+    }
+
+
 @pytest.mark.parametrize(
     ("page_size", "expected_status"),
     [
