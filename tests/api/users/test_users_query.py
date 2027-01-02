@@ -65,7 +65,18 @@ async def test_user_list_page_size_limit(
     if expected_status == 200:
         assert response.json()["pageSize"] == 50
     else:
-        assert response.json()["errors"][0]["pointer"] == "#/page_size"
+        assert response.json() == {
+            "status": 400,
+            "title": "The request was invalid.",
+            "type": "about:blank",
+            "instance": "/api/v1/users",
+            "errors": [
+                {
+                    "detail": "Input should be less than or equal to 50",
+                    "pointer": "#/page_size",
+                },
+            ],
+        }
 
 
 @pytest.mark.parametrize(
