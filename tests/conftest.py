@@ -37,6 +37,7 @@ class TokenFactory(Protocol):
         expires_at: datetime | None = None,
         audience: str | None = None,
         include_expiration: bool = True,
+        subject: str | None = "test-subject",
     ) -> str: ...
 
 
@@ -160,15 +161,17 @@ def make_token(rsa_private_key: rsa.RSAPrivateKey) -> TokenFactory:
         expires_at: datetime | None = None,
         audience: str | None = None,
         include_expiration: bool = True,
+        subject: str | None = "test-subject",
     ) -> str:
         now = datetime.now(tz=UTC)
         claims: dict[str, Any] = {
-            "sub": "test-subject",
             "scp": scopes if scopes is not None else ["users:read", "users:write"],
             "iss": str(settings.auth.issuer),
             "aud": audience if audience is not None else settings.auth.audience,
             "iat": now,
         }
+        if subject is not None:
+            claims["sub"] = subject
         if include_expiration:
             claims["exp"] = (
                 expires_at if expires_at is not None else now + timedelta(minutes=5)

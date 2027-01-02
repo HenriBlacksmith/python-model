@@ -49,7 +49,6 @@ rejects requested page sizes above 50.
 
 - Add adapter-level exceptions mapped to problem+json responses
 - Run the test database as a pytest fixture in docker
-- Log the authenticated token subject in audit records
 - Add sorting and filtering to GET /users endpoint
 - Add documentation for the code with mkdocstrings
 - Study adding an adapter for an HTTP API
@@ -89,3 +88,4 @@ rejects requested page sizes above 50.
 - Manage the database engine, session factory, and health monitor with FastAPI lifespan dependencies
 - Add k6 smoke/load performance tests and baseline comparisons in CI
 - Include correlation IDs in audit logs
+- Include the verified JWT subject in audit logs
