@@ -22,7 +22,7 @@ class PaginationLinks(APIModel):
 
     @classmethod
     def build(cls, path: str, page_size: int, page: int, total: int) -> PaginationLinks:
-        last_page = total // page_size + 1
+        last_page = max(1, (total + page_size - 1) // page_size)
         return cls(
             self=HttpUrl(
                 f"{settings.api.base_url}{path}?page={page}&page_size={page_size}"

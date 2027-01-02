@@ -255,3 +255,41 @@ async def test_successful_user_list_multiple_users_two_pages(
     assert len(records) == 2
     assert records[0].http_response_status_code == 200  # ty: ignore[missing-attribute]
     assert records[1].http_response_status_code == 200  # ty: ignore[missing-attribute]
+
+
+async def test_last_page_link_for_exact_page_multiple(
+    test_client: AsyncClient,
+    auth_headers: dict[str, str],
+    create_test_users: Callable[[list[str]], Coroutine[None, None, list[User]]],
+) -> None:
+    await create_test_users(
+        [
+            "usera",
+            "userb",
+            "userc",
+            "userd",
+            "usere",
+            "userf",
+            "userg",
+            "userh",
+            "useri",
+            "userj",
+        ]
+    )
+
+    response = await test_client.get(
+        "/api/v1/users?page=2&page_size=5",
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["total"] == 10
+    assert len(result["data"]) == 5
+    assert result["links"] == {
+        "self": "http://blacksmith.local/api/v1/users?page=2&page_size=5",
+        "first": "http://blacksmith.local/api/v1/users?page=1&page_size=5",
+        "last": "http://blacksmith.local/api/v1/users?page=2&page_size=5",
+        "prev": "http://blacksmith.local/api/v1/users?page=1&page_size=5",
+        "next": None,
+    }
