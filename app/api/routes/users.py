@@ -175,7 +175,11 @@ async def list_users(
     matching the current ETag returns an empty 304 response.
     """
     users, total = await users_controller.list_users(
-        pagination_query.page, pagination_query.page_size
+        pagination_query.page,
+        pagination_query.page_size,
+        pagination_query.username,
+        pagination_query.sort_by,
+        pagination_query.sort_order,
     )
     page = PaginatedResponse.build(
         path="api/v1/users",
@@ -183,6 +187,9 @@ async def list_users(
         page=pagination_query.page,
         total=total,
         data=[UserResponse.from_core_model(user) for user in users],
+        username=pagination_query.username,
+        sort_by=pagination_query.sort_by,
+        sort_order=pagination_query.sort_order,
     )
     etag = compute_etag(page.model_dump_json())
     response.headers["ETag"] = etag

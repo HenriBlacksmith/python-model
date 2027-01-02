@@ -1,6 +1,10 @@
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Literal
 lazy from uuid import UUID
+
+UserSortField = Literal["username", "created_at"]
+UserSortOrder = Literal["asc", "desc"]
 
 
 @dataclass
