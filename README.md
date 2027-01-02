@@ -63,7 +63,6 @@ and rejects requested page sizes above 50.
 - Add a coverage gate to the test job
 - Add pre-commit hooks (ruff, ty)
 - Add dependency updates (Dependabot or Renovate)
-- Add pip-audit to the CI
 - Externalize Hydra and PostgreSQL secrets from the compose file
 - Add an Alembic schema drift check to the CI
 - Add rate limiting
@@ -92,3 +91,4 @@ and rejects requested page sizes above 50.
 - Include correlation IDs in audit logs
 - Include the verified JWT subject in audit logs
 - Filter users by username and sort user lists by username or creation date
+- Audit locked production and development dependencies in CI with `uv audit`
